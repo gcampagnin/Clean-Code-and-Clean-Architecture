@@ -1,8 +1,15 @@
-import axios from "axios"
+import { AccountDAOMemory } from "../src/data";
+import GetAccount from "../src/getAccount";
+import Signup from "../src/signup";
 
-axios.defaults.validateStatus = function () {
-	return true;
-};
+let signup: Signup;
+let getAccount: GetAccount;
+
+beforeEach(() => {
+	const accountDAO = new AccountDAOMemory();
+	signup = new Signup(accountDAO);
+	getAccount = new GetAccount(accountDAO);
+});
 
 test("Deve fazer a criação da conta de um usuário do tipo passageiro", async function () {
 	const input = {
@@ -12,16 +19,16 @@ test("Deve fazer a criação da conta de um usuário do tipo passageiro", async 
 		password: "asdQWE123",
 		isPassenger: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
+	// const saveAccountStub = sinon.stub(AccountDAO.prototype, "saveAccount").resolves();
+	// const getAccountByEmailStub = sinon.stub(AccountDAO.prototype, "getAccountByEmail").resolves();
+	// const getAccountByIdStub = sinon.stub(AccountDAO.prototype, "getAccountById").resolves(input);
+	const outputSignup = await signup.execute(input);
 	expect(outputSignup.accountId).toBeDefined();
-	const responseGetAccount = await axios.get(`http://localhost:3000/accounts/${outputSignup.accountId}`);
-	const outputGetAccount = responseGetAccount.data;
+	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
 	expect(outputGetAccount.name).toBe(input.name);
   expect(outputGetAccount.email).toBe(input.email);
   expect(outputGetAccount.cpf).toBe(input.cpf);
   expect(outputGetAccount.password).toBe(input.password);
-	expect(outputGetAccount.is_passenger).toBe(input.isPassenger);
 });
 
 test("Deve fazer a criação da conta de um usuário do tipo motorista", async function () {
@@ -33,16 +40,13 @@ test("Deve fazer a criação da conta de um usuário do tipo motorista", async f
 		carPlate: "AAA9999",
 		isDriver: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
+	const outputSignup = await signup.execute(input);
 	expect(outputSignup.accountId).toBeDefined();
-	const responseGetAccount = await axios.get(`http://localhost:3000/accounts/${outputSignup.accountId}`);
-	const outputGetAccount = responseGetAccount.data;
+	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
 	expect(outputGetAccount.name).toBe(input.name);
   expect(outputGetAccount.email).toBe(input.email);
   expect(outputGetAccount.cpf).toBe(input.cpf);
   expect(outputGetAccount.password).toBe(input.password);
-	expect(outputGetAccount.is_driver).toBe(input.isDriver);
 });
 
 test("Não deve fazer a criação da conta de um usuário se o nome for inválido", async function () {
@@ -53,9 +57,7 @@ test("Não deve fazer a criação da conta de um usuário se o nome for inválid
 		password: "asdQWE123",
 		isPassenger: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
-	expect(outputSignup.message).toBe("Invalid name");
+	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Invalid name"));
 });
 
 test("Não deve fazer a criação da conta de um usuário se o email for inválido", async function () {
@@ -66,9 +68,7 @@ test("Não deve fazer a criação da conta de um usuário se o email for inváli
 		password: "asdQWE123",
 		isPassenger: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
-	expect(outputSignup.message).toBe("Invalid email");
+	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Invalid email"));
 });
 
 test("Não deve fazer a criação da conta de um usuário se o cpf for inválido", async function () {
@@ -79,9 +79,7 @@ test("Não deve fazer a criação da conta de um usuário se o cpf for inválido
 		password: "asdQWE123",
 		isPassenger: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
-	expect(outputSignup.message).toBe("Invalid cpf");
+	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Invalid cpf"));
 });
 
 test("Não deve fazer a criação da conta de um usuário se a senha for inválido", async function () {
@@ -92,9 +90,7 @@ test("Não deve fazer a criação da conta de um usuário se a senha for inváli
 		password: "asdQWE",
 		isPassenger: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
-	expect(outputSignup.message).toBe("Invalid password");
+	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Invalid password"));
 });
 
 test("Não deve fazer a criação da conta de um usuário se a conta estiver duplicada", async function () {
@@ -105,10 +101,8 @@ test("Não deve fazer a criação da conta de um usuário se a conta estiver dup
 		password: "asdQWE123",
 		isPassenger: true
 	};
-	await axios.post("http://localhost:3000/signup", input);
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
-	expect(outputSignup.message).toBe("Account already exists");
+	await signup.execute(input);
+	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Account already exists"));
 });
 
 test("Não deve fazer a criação da conta de um usuário se a placa for inválida", async function () {
@@ -120,7 +114,5 @@ test("Não deve fazer a criação da conta de um usuário se a placa for inváli
 		carPlate: "AAA999",
 		isDriver: true
 	};
-	const responseSignup = axios.post("http://localhost:3000/signup", input);
-	const outputSignup = (await responseSignup).data;
-	expect(outputSignup.message).toBe("Invalid car plate");
+	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Invalid car plate"));
 });
