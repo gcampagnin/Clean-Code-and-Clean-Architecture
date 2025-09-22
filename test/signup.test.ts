@@ -1,4 +1,5 @@
-import { AccountDAOMemory } from "../src/data";
+import sinon from "sinon";
+import { AccountDAODatabase, AccountDAOMemory } from "../src/data";
 import GetAccount from "../src/getAccount";
 import Signup from "../src/signup";
 
@@ -6,7 +7,8 @@ let signup: Signup;
 let getAccount: GetAccount;
 
 beforeEach(() => {
-	const accountDAO = new AccountDAOMemory();
+	// const accountDAO = new AccountDAOMemory();
+	const accountDAO = new AccountDAODatabase();
 	signup = new Signup(accountDAO);
 	getAccount = new GetAccount(accountDAO);
 });
@@ -19,9 +21,6 @@ test("Deve fazer a criação da conta de um usuário do tipo passageiro", async 
 		password: "asdQWE123",
 		isPassenger: true
 	};
-	// const saveAccountStub = sinon.stub(AccountDAO.prototype, "saveAccount").resolves();
-	// const getAccountByEmailStub = sinon.stub(AccountDAO.prototype, "getAccountByEmail").resolves();
-	// const getAccountByIdStub = sinon.stub(AccountDAO.prototype, "getAccountById").resolves(input);
 	const outputSignup = await signup.execute(input);
 	expect(outputSignup.accountId).toBeDefined();
 	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
@@ -115,4 +114,95 @@ test("Não deve fazer a criação da conta de um usuário se a placa for inváli
 		isDriver: true
 	};
 	await expect(() => signup.execute(input)).rejects.toThrow(new Error("Invalid car plate"));
+});
+
+// Test Patterns
+
+test("Deve fazer a criação da conta de um usuário do tipo passageiro com stub", async function () {
+	const input = {
+		name: "John Doe",
+		email: `john.doe${Math.random()}@gmail.com`,
+		cpf: "97456321558",
+		password: "asdQWE123",
+		isPassenger: true
+	};
+	const saveAccountStub = sinon.stub(AccountDAODatabase.prototype, "saveAccount").resolves();
+	const getAccountByEmailStub = sinon.stub(AccountDAODatabase.prototype, "getAccountByEmail").resolves();
+	const getAccountByIdStub = sinon.stub(AccountDAODatabase.prototype, "getAccountById").resolves(input);
+	const outputSignup = await signup.execute(input);
+	expect(outputSignup.accountId).toBeDefined();
+	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
+	expect(outputGetAccount.name).toBe(input.name);
+  expect(outputGetAccount.email).toBe(input.email);
+  expect(outputGetAccount.cpf).toBe(input.cpf);
+  expect(outputGetAccount.password).toBe(input.password);
+	saveAccountStub.restore();
+	getAccountByEmailStub.restore();
+	getAccountByIdStub.restore();
+});
+
+test("Deve fazer a criação da conta de um usuário do tipo passageiro com spy", async function () {
+	const saveAccountSpy = sinon.spy(AccountDAODatabase.prototype, "saveAccount");
+	const getAccountByIdSpy = sinon.spy(AccountDAODatabase.prototype, "getAccountById");
+	const input = {
+		name: "John Doe",
+		email: `john.doe${Math.random()}@gmail.com`,
+		cpf: "97456321558",
+		password: "asdQWE123",
+		isPassenger: true
+	};
+	const outputSignup = await signup.execute(input);
+	expect(outputSignup.accountId).toBeDefined();
+	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
+	expect(outputGetAccount.name).toBe(input.name);
+  expect(outputGetAccount.email).toBe(input.email);
+  expect(outputGetAccount.cpf).toBe(input.cpf);
+  expect(outputGetAccount.password).toBe(input.password);
+	expect(saveAccountSpy.calledOnce).toBe(true);
+	expect(getAccountByIdSpy.calledWith(outputSignup.accountId)).toBe(true);
+	saveAccountSpy.restore();
+	getAccountByIdSpy.restore();
+});
+
+test("Deve fazer a criação da conta de um usuário do tipo passageiro com mock", async function () {
+	const input = {
+		name: "John Doe",
+		email: `john.doe${Math.random()}@gmail.com`,
+		cpf: "97456321558",
+		password: "asdQWE123",
+		isPassenger: true
+	};
+	const accountDAOMock = sinon.mock(AccountDAODatabase.prototype);
+	accountDAOMock.expects("saveAccount").once().resolves();
+	accountDAOMock.expects("getAccountByEmail").once().resolves();
+	const outputSignup = await signup.execute(input);
+	accountDAOMock.expects("getAccountById").once().withArgs(outputSignup.accountId).resolves(input);
+	expect(outputSignup.accountId).toBeDefined();
+	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
+	expect(outputGetAccount.name).toBe(input.name);
+  expect(outputGetAccount.email).toBe(input.email);
+  expect(outputGetAccount.cpf).toBe(input.cpf);
+  expect(outputGetAccount.password).toBe(input.password);
+	accountDAOMock.verify();
+	accountDAOMock.restore();
+});
+
+test("Deve fazer a criação da conta de um usuário do tipo passageiro com fake", async function () {
+	const accountDAO = new AccountDAOMemory()
+	signup = new Signup(accountDAO);
+	getAccount = new GetAccount(accountDAO);
+	const input = {
+		name: "John Doe",
+		email: `john.doe${Math.random()}@gmail.com`,
+		cpf: "97456321558",
+		password: "asdQWE123",
+		isPassenger: true
+	};
+	const outputSignup = await signup.execute(input);
+	expect(outputSignup.accountId).toBeDefined();
+	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
+	expect(outputGetAccount.name).toBe(input.name);
+  expect(outputGetAccount.email).toBe(input.email);
+  expect(outputGetAccount.cpf).toBe(input.cpf);
+  expect(outputGetAccount.password).toBe(input.password);
 });
