@@ -2,6 +2,7 @@ import sinon from "sinon";
 import { AccountDAODatabase, AccountDAOMemory } from "../src/data";
 import GetAccount from "../src/getAccount";
 import Signup from "../src/signup";
+import Registry from "../src/Registry";
 
 let signup: Signup;
 let getAccount: GetAccount;
@@ -9,8 +10,9 @@ let getAccount: GetAccount;
 beforeEach(() => {
 	// const accountDAO = new AccountDAOMemory();
 	const accountDAO = new AccountDAODatabase();
-	signup = new Signup(accountDAO);
-	getAccount = new GetAccount(accountDAO);
+	Registry.getInstance().provide("accountDAO", accountDAO);
+	signup = new Signup();
+	getAccount = new GetAccount();
 });
 
 test("Deve fazer a criação da conta de um usuário do tipo passageiro", async function () {
@@ -188,9 +190,10 @@ test("Deve fazer a criação da conta de um usuário do tipo passageiro com mock
 });
 
 test("Deve fazer a criação da conta de um usuário do tipo passageiro com fake", async function () {
-	const accountDAO = new AccountDAOMemory()
-	signup = new Signup(accountDAO);
-	getAccount = new GetAccount(accountDAO);
+	const accountDAO = new AccountDAOMemory();
+	Registry.getInstance().provide("accountDAO", accountDAO);
+	signup = new Signup();
+	getAccount = new GetAccount();
 	const input = {
 		name: "John Doe",
 		email: `john.doe${Math.random()}@gmail.com`,
