@@ -1,22 +1,16 @@
-import { AccountDAODatabase } from "../src/data";
+import Account from "../src/Account";
+import { AccountRepositoryDatabase } from "../src/AccountRepository";
 
 test("Deve salvar um account", async function () {
-	const accountDAO = new AccountDAODatabase();
-	const account = {
-		accountId: crypto.randomUUID(),
-		name: "John Doe",
-		email: `john.doe${Math.random()}@gmail.com`,
-		cpf: "97456321558",
-		password: "asdQWE123",
-		isPassenger: true
-	}
-	await accountDAO.saveAccount(account);
-	const accountByEmail = await accountDAO.getAccountByEmail(account.email);
-	expect(accountByEmail.name).toBe(account.name);
-	expect(accountByEmail.email).toBe(account.email);
-	expect(accountByEmail.cpf).toBe(account.cpf);
-	expect(accountByEmail.password).toBe(account.password);
-	const accountById = await accountDAO.getAccountById(account.accountId);
+	const accountRepository = new AccountRepositoryDatabase();
+	const account = Account.create("John Doe", `john.doe${Math.random()}@gmail.com`, "97456321558", "asdQWE123", "", true, false)
+	await accountRepository.saveAccount(account);
+	const accountByEmail = await accountRepository.getAccountByEmail(account.email);
+	expect(accountByEmail!.name).toBe(account.name);
+	expect(accountByEmail!.email).toBe(account.email);
+	expect(accountByEmail!.cpf).toBe(account.cpf);
+	expect(accountByEmail!.password).toBe(account.password);
+	const accountById = await accountRepository.getAccountById(account.accountId);
 	expect(accountById.name).toBe(account.name);
 	expect(accountById.email).toBe(account.email);
 	expect(accountById.cpf).toBe(account.cpf);
