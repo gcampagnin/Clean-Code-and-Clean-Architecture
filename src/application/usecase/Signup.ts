@@ -1,6 +1,6 @@
-import Account from "./Account";
-import AccountRepository from "./AccountRepository";
-import { inject } from "./Registry";
+import Account from "../../domain/Account";
+import { inject } from "../../infra/di/Registry";
+import AccountRepository from "../../infra/repository/AccountRepository";
 
 export default class Signup {
 	@inject("accountRepository")

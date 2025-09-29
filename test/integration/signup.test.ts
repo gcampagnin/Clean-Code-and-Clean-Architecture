@@ -1,13 +1,17 @@
 import sinon from "sinon";
-import GetAccount from "../src/GetAccount";
-import Signup from "../src/Signup";
-import Registry from "../src/Registry";
-import { AccountRepositoryDatabase, AccountRepositoryMemory } from "../src/AccountRepository";
+import Registry from "../../src/infra/di/Registry";
+import { AccountRepositoryDatabase, AccountRepositoryMemory } from "../../src/infra/repository/AccountRepository";
+import DatabaseConnection, { PgPromiseAdapter } from "../../src/infra/database/DatabaseConnection";
+import Signup from "../../src/application/usecase/Signup";
+import GetAccount from "../../src/application/usecase/GetAccount";
 
+let databaseConnection: DatabaseConnection;
 let signup: Signup;
 let getAccount: GetAccount;
 
 beforeEach(() => {
+	databaseConnection = new PgPromiseAdapter();
+	Registry.getInstance().provide("databaseConnection", databaseConnection);
 	// const accountRepository = new AccountRepositoryMemory();
 	const accountRepository = new AccountRepositoryDatabase();
 	Registry.getInstance().provide("accountRepository", accountRepository);
@@ -208,4 +212,8 @@ test("Deve fazer a criação da conta de um usuário do tipo passageiro com fake
   expect(outputGetAccount.email).toBe(input.email);
   expect(outputGetAccount.cpf).toBe(input.cpf);
   expect(outputGetAccount.password).toBe(input.password);
+});
+
+afterEach(async () => {
+	await databaseConnection.close();
 });

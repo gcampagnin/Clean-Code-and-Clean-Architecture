@@ -1,7 +1,7 @@
-import AccountRepository from "./AccountRepository";
-import { inject } from "./Registry";
-import Ride from "./Ride";
-import RideRepository from "./RideRepository";
+import Ride from "../../domain/Ride";
+import { inject } from "../../infra/di/Registry";
+import AccountRepository from "../../infra/repository/AccountRepository";
+import RideRepository from "../../infra/repository/RideRepository";
 
 export default class RequestRide {
 	@inject("accountRepository")

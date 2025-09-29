@@ -1,7 +1,11 @@
-import Account from "../src/Account";
-import { AccountRepositoryDatabase } from "../src/AccountRepository";
+import { AccountRepositoryDatabase } from "../../src/infra/repository/AccountRepository";
+import { PgPromiseAdapter } from "../../src/infra/database/DatabaseConnection";
+import Registry from "../../src/infra/di/Registry";
+import Account from "../../src/domain/Account";
 
 test("Deve salvar um account", async function () {
+	const databaseConnection = new PgPromiseAdapter();
+	Registry.getInstance().provide("databaseConnection", databaseConnection);
 	const accountRepository = new AccountRepositoryDatabase();
 	const account = Account.create("John Doe", `john.doe${Math.random()}@gmail.com`, "97456321558", "asdQWE123", "", true, false)
 	await accountRepository.saveAccount(account);
@@ -15,4 +19,5 @@ test("Deve salvar um account", async function () {
 	expect(accountById.email).toBe(account.email);
 	expect(accountById.cpf).toBe(account.cpf);
 	expect(accountById.password).toBe(account.password);
+	databaseConnection.close();
 });
