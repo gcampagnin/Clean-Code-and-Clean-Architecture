@@ -8,15 +8,16 @@ export default class GetRide {
 	async execute (rideId: string): Promise<Output> {
 		const ride = await this.rideRepository.getRideById(rideId);
 		return {
-			rideId: ride.rideId,
-			passengerId: ride.passengerId,
-			fromLat: ride.fromLat,
-			fromLong: ride.fromLong,
-			toLat: ride.toLat,
-			toLong: ride.toLong,
+			rideId: ride.getRideId(),
+			passengerId: ride.getPassengerId(),
+			driverId: ride.getDriverId(),
+			fromLat: ride.getFrom().getLat(),
+			fromLong: ride.getFrom().getLong(),
+			toLat: ride.getTo().getLat(),
+			toLong: ride.getTo().getLong(),
 			fare: ride.calculateFare(),
 			distance: ride.calculateDistance(),
-			status: ride.status,
+			status: ride.getStatus(),
 			date: ride.date
 		};
 	}
@@ -25,6 +26,7 @@ export default class GetRide {
 type Output = {
 	rideId: string,
 	passengerId: string,
+	driverId?: string,
 	fromLat: number,
 	fromLong: number,
 	toLat: number,

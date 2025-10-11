@@ -4,6 +4,7 @@ import { AccountRepositoryDatabase, AccountRepositoryMemory } from "../../src/in
 import DatabaseConnection, { PgPromiseAdapter } from "../../src/infra/database/DatabaseConnection";
 import Signup from "../../src/application/usecase/Signup";
 import GetAccount from "../../src/application/usecase/GetAccount";
+import Account from "../../src/domain/Account";
 
 let databaseConnection: DatabaseConnection;
 let signup: Signup;
@@ -134,7 +135,7 @@ test("Deve fazer a criação da conta de um usuário do tipo passageiro com stub
 	};
 	const saveAccountStub = sinon.stub(AccountRepositoryDatabase.prototype, "saveAccount").resolves();
 	const getAccountByEmailStub = sinon.stub(AccountRepositoryDatabase.prototype, "getAccountByEmail").resolves();
-	const getAccountByIdStub = sinon.stub(AccountRepositoryDatabase.prototype, "getAccountById").resolves(input);
+	const getAccountByIdStub = sinon.stub(AccountRepositoryDatabase.prototype, "getAccountById").resolves(Account.create(input.name, input.email, input.cpf, input.password, input.carPlate, input.isPassenger, input.isDriver));
 	const outputSignup = await signup.execute(input);
 	expect(outputSignup.accountId).toBeDefined();
 	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
@@ -176,13 +177,15 @@ test("Deve fazer a criação da conta de um usuário do tipo passageiro com mock
 		email: `john.doe${Math.random()}@gmail.com`,
 		cpf: "97456321558",
 		password: "asdQWE123",
-		isPassenger: true
+		carPlate: "",
+		isPassenger: true,
+		isDriver: false
 	};
 	const accountRepositoryMock = sinon.mock(AccountRepositoryDatabase.prototype);
 	accountRepositoryMock.expects("saveAccount").once().resolves();
 	accountRepositoryMock.expects("getAccountByEmail").once().resolves();
 	const outputSignup = await signup.execute(input);
-	accountRepositoryMock.expects("getAccountById").once().withArgs(outputSignup.accountId).resolves(input);
+	accountRepositoryMock.expects("getAccountById").once().withArgs(outputSignup.accountId).resolves(Account.create(input.name, input.email, input.cpf, input.password, input.carPlate, input.isPassenger, input.isDriver));
 	expect(outputSignup.accountId).toBeDefined();
 	const outputGetAccount = await getAccount.execute(outputSignup.accountId);
 	expect(outputGetAccount.name).toBe(input.name);
